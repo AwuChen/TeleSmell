@@ -17,6 +17,8 @@ document.querySelector('.cta-button')?.addEventListener('mouseleave', function (
   var recordBtn = document.getElementById('frequencyRecordBtn');
   var transcriptionEl = document.getElementById('frequencyTranscriptionText');
   var statusEl = document.getElementById('frequencyTranscriptionStatus');
+  var directTextInputEl = document.getElementById('frequencyDirectTextInput');
+  var directSubmitBtnEl = document.getElementById('frequencyDirectSubmitBtn');
   if (!recordBtn) return;
 
   var micIcon = recordBtn.querySelector('.record-mic-icon');
@@ -79,6 +81,53 @@ document.querySelector('.cta-button')?.addEventListener('mouseleave', function (
     setRecording(false);
   }
 
+  function processInputText(text, opts) {
+    var options = opts || {};
+    var forceCompose = !!options.forceCompose;
+    var trimmedText = (text || '').trim();
+    if (!trimmedText) {
+      setStatus('Please enter transcript or direct text.', true);
+      return Promise.resolve();
+    }
+
+    setTranscription(trimmedText);
+    updateProgress('Fetching database', 45);
+
+    var scentPromise;
+    if (!forceCompose && isInFeedbackMode) {
+      updateProgress('Refining scent', 70);
+      scentPromise = feedbackScent(trimmedText);
+    } else {
+      updateProgress('Composing scent', 70);
+      scentPromise = composeScent(trimmedText);
+    }
+
+    return scentPromise.then(function (sequence) {
+      setStatus('');
+      if (sequence && sequence.length) {
+        if (forceCompose || !isInFeedbackMode) {
+          // Treat direct text as a fresh composition source.
+          sessionHistory = [];
+          sessionOriginalSentence = trimmedText;
+          sessionOriginalSequence = sequence;
+          isInFeedbackMode = true;
+        }
+        currentSequence = sequence;
+        updateProgress('Playing on device', 95);
+        renderProfile(sequence);
+        return playSequenceOnDevice().finally(function () {
+          updateProgress('Complete', 100);
+          setTimeout(hideProgress, 800);
+        });
+      }
+
+      setStatus('No scent sequence generated.');
+      updateProgress('No scent generated', 100);
+      setTimeout(hideProgress, 800);
+      return Promise.resolve();
+    });
+  }
+
   function sendForTranscription(blob, mimeType) {
     showProgress('Transcribing', 20);
     setStatus('');
@@ -97,42 +146,7 @@ document.querySelector('.cta-button')?.addEventListener('mouseleave', function (
       })
       .then(function (data) {
         var text = data.text || '';
-        setTranscription(text);
-        updateProgress('Fetching database', 45);
-
-        var scentPromise;
-        if (isInFeedbackMode) {
-          updateProgress('Refining scent', 70);
-          scentPromise = feedbackScent(text);
-        } else {
-          updateProgress('Composing scent', 70);
-          scentPromise = composeScent(text);
-        }
-
-        return scentPromise.then(function (sequence) {
-          setStatus('');
-          if (sequence && sequence.length) {
-            // On first compose, enter feedback mode
-            if (!isInFeedbackMode) {
-              sessionOriginalSentence = text;
-              sessionOriginalSequence = sequence;
-              isInFeedbackMode = true;
-            }
-            currentSequence = sequence;
-            console.log("rendering scent");
-            console.log(sequence);
-            updateProgress('Playing on device', 95);
-            renderProfile(sequence);
-            playSequenceOnDevice().finally(function () {
-              updateProgress('Complete', 100);
-              setTimeout(hideProgress, 800);
-            });
-          } else {
-            setStatus('No scent sequence generated.');
-            updateProgress('No scent generated', 100);
-            setTimeout(hideProgress, 800);
-          }
-        });
+        return processInputText(text);
       })
       .catch(function (err) {
         setStatus('Transcription failed: ' + (err.message || err));
@@ -196,6 +210,33 @@ document.querySelector('.cta-button')?.addEventListener('mouseleave', function (
         }
       });
   });
+
+  if (directSubmitBtnEl && directTextInputEl) {
+    directSubmitBtnEl.addEventListener('click', function () {
+      var directText = (directTextInputEl.value || '').trim();
+      if (!directText) {
+        setStatus('Please enter direct text before submitting.', true);
+        return;
+      }
+
+      if (!isInFeedbackMode) {
+        renderProfile([]);
+      }
+      showProgress('Composing from direct text', 25);
+      setStatus('');
+      processInputText(directText, { forceCompose: true }).catch(function (err) {
+        setStatus('Direct input failed: ' + (err.message || err), true);
+        hideProgress();
+      });
+    });
+
+    directTextInputEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        directSubmitBtnEl.click();
+      }
+    });
+  }
 })();
 
 /*

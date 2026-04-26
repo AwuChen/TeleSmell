@@ -37,7 +37,7 @@ deactivate () {
 # unset irrelevant variables
 deactivate nondestructive
 
-VIRTUAL_ENV="/Users/awwu/Downloads/death_sentence_ble/venv"
+VIRTUAL_ENV="/Users/awwu/Documents/MIT/MediaLab/GitRepo/death_sentence_ble/venv"
 export VIRTUAL_ENV
 
 _OLD_VIRTUAL_PATH="$PATH"

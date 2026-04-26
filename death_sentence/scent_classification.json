@@ -1,137 +1,5 @@
 {
-    "geosmin 1%": {
-        "joy": 1,
-        "fear": 3,
-        "sadness": 2,
-        "disgust": 2,
-        "trust": 5,
-        "anxiety": 2,
-        "anticipation": 1,
-        "surprise": 4,
-        "location": "1"
-    },
-    "garlic": {
-        "joy": 1,
-        "fear": 3,
-        "sadness": 2,
-        "disgust": 6,
-        "trust": 5,
-        "anxiety": 5,
-        "anticipation": 1,
-        "surprise": 6,
-        "location": "2"
-    },
-    "sage": {
-        "joy": 1,
-        "fear": 1,
-        "sadness": 6,
-        "disgust": 1,
-        "trust": 4,
-        "anxiety": 6,
-        "anticipation": 1,
-        "surprise": 3,
-        "location": "3"
-    },
-    "patchouli": {
-        "joy": 1,
-        "fear": 5,
-        "sadness": 3,
-        "disgust": 5,
-        "trust": 5,
-        "anxiety": 2,
-        "anticipation": 1,
-        "surprise": 1,
-        "location": "4"
-    },
-    "lavanda ess france": {
-        "joy": 2,
-        "fear": 2,
-        "sadness": 5,
-        "disgust": 3,
-        "trust": 6,
-        "anxiety": 2,
-        "anticipation": 5,
-        "surprise": 5,
-        "location": "5"
-    },
-    "oregano": {
-        "joy": 2,
-        "fear": 6,
-        "sadness": 2,
-        "disgust": 6,
-        "trust": 1,
-        "anxiety": 7,
-        "anticipation": 1,
-        "surprise": 3,
-        "location": "6"
-    },
-    "myrth": {
-        "joy": 3,
-        "fear": 3,
-        "sadness": 4,
-        "disgust": 5,
-        "trust": 4,
-        "anxiety": 5,
-        "anticipation": 1,
-        "surprise": 4,
-        "location": "7"
-    },
-    "holy basil": {
-        "joy": 5,
-        "fear": 6,
-        "sadness": 1,
-        "disgust": 5,
-        "trust": 1,
-        "anxiety": 2,
-        "anticipation": 1,
-        "surprise": 3,
-        "location": "8"
-    },
-    "tangerine": {
-        "joy": 5,
-        "fear": 3,
-        "sadness": 5,
-        "disgust": 6,
-        "trust": 4,
-        "anxiety": 4,
-        "anticipation": 3,
-        "surprise": 5,
-        "location": "9"
-    },
-    "whisper bond": {
-        "joy": 6,
-        "fear": 6,
-        "sadness": 2,
-        "disgust": 6,
-        "trust": 2,
-        "anxiety": 6,
-        "anticipation": 1,
-        "surprise": 3,
-        "location": "10"
-    },
-    "serene embrace": {
-        "joy": 7,
-        "fear": 5,
-        "sadness": 4,
-        "disgust": 4,
-        "trust": 2,
-        "anxiety": 5,
-        "anticipation": 4,
-        "surprise": 5,
-        "location": "11"
-    },
-    "strawberry": {
-        "joy": 7,
-        "fear": 5,
-        "sadness": 4,
-        "disgust": 6,
-        "trust": 5,
-        "anxiety": 4,
-        "anticipation": 2,
-        "surprise": 5,
-        "location": "12"
-    },
-    "Iso E Super": {
+    "Cumin": {
         "joy": "nan",
         "fear": "nan",
         "sadness": "nan",
@@ -140,37 +8,11 @@
         "anxiety": "nan",
         "anticipation": "nan",
         "surprise": "nan",
-        "location": "13",
-        "volatility": 3,
-        "note": "Diffusive woody veil"
-    },
-    "Ambroxan": {
-        "joy": "nan",
-        "fear": "nan",
-        "sadness": "nan",
-        "disgust": "nan",
-        "trust": "nan",
-        "anxiety": "nan",
-        "anticipation": "nan",
-        "surprise": "nan",
-        "location": "14",
-        "volatility": 1,
-        "note": "Warm, persistent amber anchor"
-    },
-    "Ocean": {
-        "joy": "nan",
-        "fear": "nan",
-        "sadness": "nan",
-        "disgust": "nan",
-        "trust": "nan",
-        "anxiety": "nan",
-        "anticipation": "nan",
-        "surprise": "nan",
-        "location": "15",
+        "location": "1",
         "volatility": 6,
-        "note": "Cleaner, more ozonic"
+        "note": "Smokey, spice"
     },
-    "Lily": {
+    "Eucalipto": {
         "joy": "nan",
         "fear": "nan",
         "sadness": "nan",
@@ -179,35 +21,61 @@
         "anxiety": "nan",
         "anticipation": "nan",
         "surprise": "nan",
-        "location": "16",
-        "volatility": 6,
-        "note": "softer, more floral"
-    },
-    "Hedione": {
-        "joy": "nan",
-        "fear": "nan",
-        "sadness": "nan",
-        "disgust": "nan",
-        "trust": "nan",
-        "anxiety": "nan",
-        "anticipation": "nan",
-        "surprise": "nan",
-        "location": "17",
-        "volatility": 3,
-        "note": "luminous floral lift"
-    },
-    "Coriander": {
-        "joy": "nan",
-        "fear": "nan",
-        "sadness": "nan",
-        "disgust": "nan",
-        "trust": "nan",
-        "anxiety": "nan",
-        "anticipation": "nan",
-        "surprise": "nan",
-        "location": "18",
+        "location": "2",
         "volatility": 5,
-        "note": "smooth lavender/neroli like calm"
+        "note": "Refreshing, spa"
+    },
+    "Onion": {
+        "joy": "nan",
+        "fear": "nan",
+        "sadness": "nan",
+        "disgust": "nan",
+        "trust": "nan",
+        "anxiety": "nan",
+        "anticipation": "nan",
+        "surprise": "nan",
+        "location": "3",
+        "volatility": 6,
+        "note": "Umami, oion, chips, savory"
+    },
+    "ylang ylang": {
+        "joy": "nan",
+        "fear": "nan",
+        "sadness": "nan",
+        "disgust": "nan",
+        "trust": "nan",
+        "anxiety": "nan",
+        "anticipation": "nan",
+        "surprise": "nan",
+        "location": "4",
+        "volatility": 6,
+        "note": "warm, small spice"
+    },
+    "Sichuan oil": {
+        "joy": "nan",
+        "fear": "nan",
+        "sadness": "nan",
+        "disgust": "nan",
+        "trust": "nan",
+        "anxiety": "nan",
+        "anticipation": "nan",
+        "surprise": "nan",
+        "location": "5",
+        "volatility": 3,
+        "note": "sichuan, hotpot, spicy"
+    },
+    "Rec clover": {
+        "joy": "nan",
+        "fear": "nan",
+        "sadness": "nan",
+        "disgust": "nan",
+        "trust": "nan",
+        "anxiety": "nan",
+        "anticipation": "nan",
+        "surprise": "nan",
+        "location": "6",
+        "volatility": 5,
+        "note": "mint, clover, green, refreshing"
     },
     "Cypress": {
         "joy": "nan",
@@ -218,11 +86,11 @@
         "anxiety": "nan",
         "anticipation": "nan",
         "surprise": "nan",
-        "location": "19",
+        "location": "7",
         "volatility": 5,
         "note": "woody stability"
     },
-    "Bergamot": {
+    "Thyme": {
         "joy": "nan",
         "fear": "nan",
         "sadness": "nan",
@@ -231,11 +99,11 @@
         "anxiety": "nan",
         "anticipation": "nan",
         "surprise": "nan",
-        "location": "20",
+        "location": "8",
         "volatility": 5,
-        "note": "quick sparkling brightness"
+        "note": "bitter, green, vegetable"
     },
-    "Orange": {
+    "Strawberry": {
         "joy": "nan",
         "fear": "nan",
         "sadness": "nan",
@@ -244,11 +112,11 @@
         "anxiety": "nan",
         "anticipation": "nan",
         "surprise": "nan",
-        "location": "21",
+        "location": "9",
         "volatility": 5,
-        "note": "elegant clarity"
+        "note": "elegant clarity, fruity, sweet"
     },
-    "Grapefruit": {
+    "Isoveric Acid": {
         "joy": "nan",
         "fear": "nan",
         "sadness": "nan",
@@ -257,8 +125,35 @@
         "anxiety": "nan",
         "anticipation": "nan",
         "surprise": "nan",
-        "location": "22",
-        "volatility": 4,
-        "note": "motivating freshness"
+        "location": "10",
+        "volatility": 8,
+        "note": "cheesy, sweat, sour"
+    },
+    "Cinnamon": {
+        "joy": "nan",
+        "fear": "nan",
+        "sadness": "nan",
+        "disgust": "nan",
+        "trust": "nan",
+        "anxiety": "nan",
+        "anticipation": "nan",
+        "surprise": "nan",
+        "location": "11",
+        "volatility": 5,
+        "note": "Sweet, spice, coffee, warm"
+    },
+    "Sage": {
+        "joy": "nan",
+        "fear": "nan",
+        "sadness": "nan",
+        "disgust": "nan",
+        "trust": "nan",
+        "anxiety": "nan",
+        "anticipation": "nan",
+        "surprise": "nan",
+        "location": "12",
+        "volatility": 6,
+        "note": "Refreshing "
     }
+
 }

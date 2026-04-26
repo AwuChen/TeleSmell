@@ -1,4 +1,5 @@
-const promptInput = document.getElementById('prompt');
+const transcriptInput = document.getElementById('transcriptInput');
+const directTextInput = document.getElementById('directTextInput');
 const synthBtn = document.getElementById('synthesize');
 const leafBtn = document.getElementById('leaf');
 const results = document.getElementById('results');
@@ -132,15 +133,24 @@ fetch('scent_classification.json')
 
 leafBtn.addEventListener('click', () => {
   const v = allPrompts[Math.floor(Math.random() * allPrompts.length)];
-  promptInput.value = v;
+  transcriptInput.value = v;
 });
 
 synthBtn.addEventListener('click', async () => {
-  const prompt = (promptInput.value || '').trim();
-  if (!prompt) {
-    alert('Please enter your death sentence.');
+  const transcriptText = (transcriptInput.value || '').trim();
+  const directText = (directTextInput.value || '').trim();
+
+  if (!transcriptText && !directText) {
+    alert('Please enter transcript text or direct text.');
     return;
   }
+
+  // Keep both inputs available: if both are provided, combine them with labels.
+  // This preserves existing transcript flow while supporting direct text entry.
+  const prompt = [transcriptText && `Transcript: ${transcriptText}`, directText && `Direct text: ${directText}`]
+    .filter(Boolean)
+    .join('\n');
+
   // Optionally ensure local data is present; backend also validates
   if (baseNotes.length === 0) {
     console.warn('Local scent data not yet loaded; proceeding with backend composition.');

@@ -544,6 +544,59 @@ body {
   margin: 0.35rem 0 0;
 }
 
+.frequency-direct-input {
+  margin-top: 0.9rem;
+  display: flex;
+  gap: 0.6rem;
+  justify-content: center;
+  align-items: center;
+}
+
+.frequency-direct-text-input {
+  width: min(380px, 70vw);
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 0.88rem;
+}
+
+.frequency-direct-text-input::placeholder {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.frequency-direct-submit-btn {
+  padding: 0.55rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.frequency-direct-submit-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.frequency-device-controls {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  margin-top: 2rem;
+  position: relative;
+  z-index: 5;
+}
+
+.frequency-play-btn {
+  position: relative;
+  z-index: 6;
+  cursor: pointer;
+}
+
 /* Progress bar above frequency diagram */
 .frequency-progress {
   position: absolute;

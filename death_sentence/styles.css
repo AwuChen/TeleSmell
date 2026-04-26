@@ -97,6 +97,7 @@ body {
   color: var(--text);
   font-family: 'Space Mono', monospace;
   font-size: 20px;
+  width: 100%;
 }
 
 .input-row button {
