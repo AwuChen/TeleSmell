@@ -1,5 +1,5 @@
 {
-    "Cumin": {
+    "Peanuts": {
         "joy": "nan",
         "fear": "nan",
         "sadness": "nan",
@@ -9,10 +9,10 @@
         "anticipation": "nan",
         "surprise": "nan",
         "location": "1",
-        "volatility": 6,
-        "note": "Smokey, spice"
+        "volatility": 4,
+        "note": "Nutty, roasted, earthy, warm"
     },
-    "Eucalipto": {
+    "Almonds": {
         "joy": "nan",
         "fear": "nan",
         "sadness": "nan",
@@ -23,9 +23,9 @@
         "surprise": "nan",
         "location": "2",
         "volatility": 5,
-        "note": "Refreshing, spa"
+        "note": "Sweet, nutty, marzipan, delicate"
     },
-    "Onion": {
+    "Hazelnuts": {
         "joy": "nan",
         "fear": "nan",
         "sadness": "nan",
@@ -35,10 +35,10 @@
         "anticipation": "nan",
         "surprise": "nan",
         "location": "3",
-        "volatility": 6,
-        "note": "Umami, oion, chips, savory"
+        "volatility": 4,
+        "note": "Rich, sweet, nutty, warm"
     },
-    "ylang ylang": {
+    "Cumin": {
         "joy": "nan",
         "fear": "nan",
         "sadness": "nan",
@@ -49,9 +49,9 @@
         "surprise": "nan",
         "location": "4",
         "volatility": 6,
-        "note": "warm, small spice"
+        "note": "Smoky, spicy, earthy"
     },
-    "Sichuan oil": {
+    "Star Anise": {
         "joy": "nan",
         "fear": "nan",
         "sadness": "nan",
@@ -61,10 +61,10 @@
         "anticipation": "nan",
         "surprise": "nan",
         "location": "5",
-        "volatility": 3,
-        "note": "sichuan, hotpot, spicy"
+        "volatility": 5,
+        "note": "Sweet, licorice, warm spice"
     },
-    "Rec clover": {
+    "Cloves": {
         "joy": "nan",
         "fear": "nan",
         "sadness": "nan",
@@ -74,10 +74,10 @@
         "anticipation": "nan",
         "surprise": "nan",
         "location": "6",
-        "volatility": 5,
-        "note": "mint, clover, green, refreshing"
+        "volatility": 6,
+        "note": "Warm, pungent, sweet spice"
     },
-    "Cypress": {
+    "Angelica": {
         "joy": "nan",
         "fear": "nan",
         "sadness": "nan",
@@ -88,9 +88,9 @@
         "surprise": "nan",
         "location": "7",
         "volatility": 5,
-        "note": "woody stability"
+        "note": "Herbal, earthy, musky, green"
     },
-    "Thyme": {
+    "Garlic": {
         "joy": "nan",
         "fear": "nan",
         "sadness": "nan",
@@ -100,10 +100,10 @@
         "anticipation": "nan",
         "surprise": "nan",
         "location": "8",
-        "volatility": 5,
-        "note": "bitter, green, vegetable"
+        "volatility": 7,
+        "note": "Pungent, savory, sharp, umami"
     },
-    "Strawberry": {
+    "Cilantro": {
         "joy": "nan",
         "fear": "nan",
         "sadness": "nan",
@@ -113,10 +113,10 @@
         "anticipation": "nan",
         "surprise": "nan",
         "location": "9",
-        "volatility": 5,
-        "note": "elegant clarity, fruity, sweet"
+        "volatility": 6,
+        "note": "Fresh, herbal, citrusy, green"
     },
-    "Isoveric Acid": {
+    "Spearmint": {
         "joy": "nan",
         "fear": "nan",
         "sadness": "nan",
@@ -126,10 +126,10 @@
         "anticipation": "nan",
         "surprise": "nan",
         "location": "10",
-        "volatility": 8,
-        "note": "cheesy, sweat, sour"
+        "volatility": 7,
+        "note": "Fresh, cool, sweet mint"
     },
-    "Cinnamon": {
+    "Mugwort": {
         "joy": "nan",
         "fear": "nan",
         "sadness": "nan",
@@ -140,9 +140,9 @@
         "surprise": "nan",
         "location": "11",
         "volatility": 5,
-        "note": "Sweet, spice, coffee, warm"
+        "note": "Herbal, earthy, slightly bitter"
     },
-    "Sage": {
+    "Sweet Potato": {
         "joy": "nan",
         "fear": "nan",
         "sadness": "nan",
@@ -152,8 +152,7 @@
         "anticipation": "nan",
         "surprise": "nan",
         "location": "12",
-        "volatility": 6,
-        "note": "Refreshing "
+        "volatility": 3,
+        "note": "Sweet, earthy, warm, roasted"
     }
-
 }
