@@ -255,7 +255,7 @@ let sessionHistory = []; // Array of {feedback_text, changes_made, resulting_seq
 let isInFeedbackMode = false;
 
 // Attempt to load scent names dynamically from JSON (keys become base notes)
-fetch('./scent_classification.json')
+fetch('./scent_classification.json?v=' + Date.now())
   .then(r => { if (!r.ok) throw new Error('Missing scent_classification.json'); return r.json(); })
   .then(data => {
     scentsData = data || {};

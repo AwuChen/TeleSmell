@@ -119,7 +119,7 @@ let scentsData = {};
 let currentSequence = null; // Store the last generated sequence for playback
 
 // Attempt to load scent names dynamically from JSON (keys become base notes)
-fetch('scent_classification.json')
+fetch('scent_classification.json?v=' + Date.now())
   .then(r => { if (!r.ok) throw new Error('Missing scent_classification.json'); return r.json(); })
   .then(data => {
     scentsData = data || {};
