@@ -40,4 +40,4 @@ echo "         ./start_ble_backend.sh"
 echo ""
 
 export SYNC_HOST SYNC_PORT
-python sync_server.py
+python3 sync_server.py

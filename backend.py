@@ -6,9 +6,18 @@ stays in sync with a remote device via a WebSocket sync server.
 
 Environment variables
 ---------------------
-    SYNC_SERVER_URL   WebSocket URL of the sync_server.py process.
-                      e.g.  ws://192.168.1.42:8765
-                      Leave unset to run standalone (no sync).
+    BLE_DEVICE_ADDRESS   Pin this backend to a specific BLE device by its
+                         hardware address (MAC on Linux, UUID on macOS).
+                         Run  python3 scan_devices.py  to discover addresses.
+                         If unset, the backend auto-scans for the first device
+                         whose name contains BLE_DEVICE_KEYWORD ("wear").
+
+    BLE_DEVICE_KEYWORD   Keyword to match in device name during auto-scan.
+                         Default: "wear".  Ignored when BLE_DEVICE_ADDRESS is set.
+
+    SYNC_SERVER_URL      WebSocket URL of the sync_server.py process.
+                         e.g.  ws://192.168.1.42:8765
+                         Leave unset to run standalone (no sync).
 
 Endpoints
 ---------
@@ -46,7 +55,8 @@ CORS(app)
 # ---------------------------------------------------------------------------
 # BLE configuration
 # ---------------------------------------------------------------------------
-DEVICE_NAME_KEYWORD = "wear"
+DEVICE_NAME_KEYWORD = os.environ.get("BLE_DEVICE_KEYWORD", "wear")
+DEVICE_ADDRESS_OVERRIDE = os.environ.get("BLE_DEVICE_ADDRESS", None)
 WRITE_CHAR_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"
 
 _cached_device_address = None
@@ -76,6 +86,11 @@ _sync_state = {
 
 async def find_device_by_name(keyword: str = DEVICE_NAME_KEYWORD, timeout: float = 10.0):
     global _cached_device_address
+
+    # If a specific device address is pinned via env var, use it directly.
+    if DEVICE_ADDRESS_OVERRIDE:
+        log.info("Using pinned device address: %s", DEVICE_ADDRESS_OVERRIDE)
+        return DEVICE_ADDRESS_OVERRIDE
 
     if _cached_device_address:
         try:
@@ -499,7 +514,10 @@ if __name__ == "__main__":
     print("=" * 60)
     print("🌹  DeathScent BLE Backend")
     print("=" * 60)
-    print(f"  Device keyword : {DEVICE_NAME_KEYWORD}")
+    if DEVICE_ADDRESS_OVERRIDE:
+        print(f"  Device address : {DEVICE_ADDRESS_OVERRIDE}  (pinned)")
+    else:
+        print(f"  Device keyword : {DEVICE_NAME_KEYWORD}  (auto-scan)")
     print(f"  Characteristic : {WRITE_CHAR_UUID}")
     print(f"  Sync server    : {SYNC_SERVER_URL or '(standalone – no sync)'}")
     print("=" * 60)

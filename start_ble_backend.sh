@@ -45,6 +45,6 @@ echo ""
 echo "🔍 Searching for BLE devices with 'wear' in name..."
 echo ""
 
-python backend.py
+python3 backend.py
 
 

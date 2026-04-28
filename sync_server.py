@@ -32,10 +32,8 @@ import asyncio
 import json
 import logging
 import os
-from datetime import datetime
 
 import websockets
-from websockets.server import WebSocketServerProtocol
 
 logging.basicConfig(
     level=logging.INFO,
@@ -45,14 +43,10 @@ logging.basicConfig(
 log = logging.getLogger("sync")
 
 # Track all live connections
-connected_clients: set[WebSocketServerProtocol] = set()
+connected_clients: set = set()
 
 
-def _now() -> str:
-    return datetime.now().strftime("%H:%M:%S")
-
-
-async def handler(websocket: WebSocketServerProtocol):
+async def handler(websocket):
     client_id = id(websocket)
     addr = websocket.remote_address
     connected_clients.add(websocket)
