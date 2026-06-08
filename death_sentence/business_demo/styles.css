@@ -17,7 +17,7 @@ body {
 
 .page {
   min-height: 100vh;
-  padding: 2.5rem 4rem 2rem;
+  padding: 2.5rem 4rem 4rem;
   display: flex;
   flex-direction: column;
 }
@@ -232,20 +232,25 @@ body {
   50% { opacity: calc(0.75 - var(--r, 0) * 0.12); }
 }
 
-/* Buffer removed – frequency section follows landing directly */
+/* Buffer between landing and frequency section */
+.frequency-buffer {
+  min-height: 8rem;
+  background: #0a0a0a;
+}
 
 /* ========== Frequency section (match landing page background) ========== */
 .frequency-section {
   position: relative;
+  min-height: 100vh;
   background: #0a0a0a;
   color: rgba(255, 255, 255, 0.95);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto minmax(280px, 1fr) auto;
   align-items: center;
-  justify-content: flex-start;
-  padding: 3rem 1rem 2rem;
-  gap: 1.25rem;
-  overflow: visible;
+  justify-items: center;
+  padding: 1.25rem 1rem 2rem;
+  gap: 1rem;
+  overflow-x: hidden;
 }
 
 /* Curved lines – full height, inward curve, oscillate faster, own pace, lighter out / brighter in */
@@ -330,11 +335,11 @@ body {
 /* Diagram container: ring, button, nodes, connectors */
 .frequency-diagram {
   position: relative;
-  width: min(400px, 85vw);
-  height: min(400px, 85vw);
+  width: min(400px, 85vw, 52vh);
+  height: min(400px, 85vw, 52vh);
   z-index: 1;
-  overflow: visible;
-  flex: 0 0 auto;
+  align-self: center;
+  justify-self: center;
 }
 
 /* Large white circle + dots (SVG) */
@@ -515,7 +520,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
-  flex: 0 0 auto;
+  align-self: end;
 }
 
 .frequency-transcription-text {
@@ -632,13 +637,17 @@ body {
 /* Progress bar above frequency diagram */
 .frequency-progress {
   position: relative;
+  top: auto;
+  left: auto;
+  transform: none;
   width: min(260px, 70vw);
   z-index: 3;
   text-align: center;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.3s ease;
-  flex: 0 0 auto;
+  justify-self: center;
+  align-self: start;
 }
 
 .frequency-progress-visible {

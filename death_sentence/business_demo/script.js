@@ -12,11 +12,6 @@ document.querySelector('.cta-button')?.addEventListener('mouseleave', function (
 
 document.getElementById('beginExperienceBtn')?.addEventListener('click', function (event) {
   event.preventDefault();
-  var target = document.getElementById('experience');
-  if (target) {
-    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    return;
-  }
   window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
 });
 
