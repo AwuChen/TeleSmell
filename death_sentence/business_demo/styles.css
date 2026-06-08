@@ -17,7 +17,7 @@ body {
 
 .page {
   min-height: 100vh;
-  padding: 2.5rem 4rem 4rem;
+  padding: 2.5rem 4rem 2rem;
   display: flex;
   flex-direction: column;
 }
@@ -232,23 +232,20 @@ body {
   50% { opacity: calc(0.75 - var(--r, 0) * 0.12); }
 }
 
-/* Buffer between landing and frequency section */
-.frequency-buffer {
-  min-height: 8rem;
-  background: #0a0a0a;
-}
+/* Buffer removed – frequency section follows landing directly */
 
 /* ========== Frequency section (match landing page background) ========== */
 .frequency-section {
   position: relative;
-  min-height: 100vh;
   background: #0a0a0a;
   color: rgba(255, 255, 255, 0.95);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  overflow: hidden;
+  justify-content: flex-start;
+  padding: 3rem 1rem 2rem;
+  gap: 1.25rem;
+  overflow: visible;
 }
 
 /* Curved lines – full height, inward curve, oscillate faster, own pace, lighter out / brighter in */
@@ -336,6 +333,8 @@ body {
   width: min(400px, 85vw);
   height: min(400px, 85vw);
   z-index: 1;
+  overflow: visible;
+  flex: 0 0 auto;
 }
 
 /* Large white circle + dots (SVG) */
@@ -509,106 +508,137 @@ body {
 .frequency-node-1030 { left: 27%;  top: 27%; }
 .frequency-node-1030 .node-label { transform: translate(calc(-100% - 0.35rem), calc(-100% - 0.35rem)); }
 
-/* Transcription below the big circle */
-.frequency-transcription {
-  position: absolute;
-  bottom: 5rem;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(90%, 480px);
+/* Transcription + input dock below diagram */
+.frequency-controls {
+  width: min(92%, 520px);
   z-index: 2;
-  text-align: center;
-}
-
-.frequency-transcription-label {
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.7rem;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.5);
-  margin: 0 0 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  flex: 0 0 auto;
 }
 
 .frequency-transcription-text {
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(0.85rem, 2vw, 1rem);
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.9);
+  font-size: clamp(0.82rem, 1.8vw, 0.95rem);
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.88);
   margin: 0;
-  min-height: 1.5em;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.frequency-transcription-text:empty {
+  display: none;
 }
 
 .frequency-transcription-status {
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.5);
-  margin: 0.35rem 0 0;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.45);
+  margin: 0;
+  text-align: center;
 }
 
-.frequency-direct-input {
-  margin-top: 0.9rem;
+.frequency-transcription-status:empty {
+  display: none;
+}
+
+.frequency-controls-row {
   display: flex;
-  gap: 0.6rem;
-  justify-content: center;
-  align-items: center;
+  gap: 0.45rem;
+  align-items: stretch;
+  width: 100%;
 }
 
 .frequency-direct-text-input {
-  width: min(380px, 70vw);
-  padding: 0.55rem 0.7rem;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.06);
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.5rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.05);
   color: #fff;
   font-family: "Inter", system-ui, sans-serif;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
 }
 
 .frequency-direct-text-input::placeholder {
-  color: rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.38);
 }
 
-.frequency-direct-submit-btn {
-  padding: 0.55rem 0.8rem;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  font-family: "Inter", system-ui, sans-serif;
-  font-size: 0.8rem;
+.frequency-control-btn {
+  flex: 0 0 auto;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.9);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   cursor: pointer;
+  white-space: nowrap;
 }
 
-.frequency-direct-submit-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
+.frequency-control-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
 }
 
-.frequency-device-controls {
+.frequency-control-btn-primary {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.cartridge-line {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.35);
+  margin: 0;
+  text-align: center;
+}
+
+.cartridge-line:empty {
+  display: none;
+}
+
+.cartridge-swap {
   display: flex;
-  gap: 1rem;
-  justify-content: center;
-  margin-top: 2rem;
-  position: relative;
-  z-index: 5;
+  flex-direction: column;
+  gap: 0.45rem;
+  align-items: stretch;
+  padding: 0.55rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 210, 120, 0.25);
+  background: rgba(255, 210, 120, 0.06);
 }
 
-.frequency-play-btn {
-  position: relative;
-  z-index: 6;
-  cursor: pointer;
+.cartridge-swap[hidden] {
+  display: none !important;
+}
+
+.cartridge-swap-notice {
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: rgba(255, 210, 120, 0.92);
+  margin: 0;
+  text-align: left;
 }
 
 /* Progress bar above frequency diagram */
 .frequency-progress {
-  position: absolute;
-  top: 3.5rem;
-  left: 50%;
-  transform: translateX(-50%);
+  position: relative;
   width: min(260px, 70vw);
   z-index: 3;
   text-align: center;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.3s ease;
+  flex: 0 0 auto;
 }
 
 .frequency-progress-visible {
@@ -661,4 +691,23 @@ body {
 .frequency-join-btn:hover {
   background: #1a1a1a;
   border-color: rgba(255, 255, 255, 0.4);
+}
+
+@media (max-width: 540px) {
+  .frequency-section {
+    padding-bottom: 1.5rem;
+    gap: 0.75rem;
+  }
+
+  .frequency-controls-row {
+    flex-wrap: wrap;
+  }
+
+  .frequency-direct-text-input {
+    flex: 1 1 100%;
+  }
+
+  .frequency-control-btn {
+    flex: 1 1 calc(50% - 0.25rem);
+  }
 }

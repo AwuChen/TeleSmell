@@ -4,16 +4,26 @@
 # Opens 3 terminal tabs - one for each service
 
 PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
+cd "$PROJECT_DIR" || exit 1
 
 echo "╔════════════════════════════════════════════════════════╗"
 echo "║  Starting All Death Sentence Services                 ║"
 echo "╚════════════════════════════════════════════════════════╝"
 echo ""
 
+# Load API key from .env if present
+if [ -f .env ]; then
+    set -a
+    # shellcheck disable=SC1091
+    source .env
+    set +a
+    echo "✅ Loaded environment from .env"
+fi
+
 # Check if API key is set
 if [ -z "$OPENAI_API_KEY" ]; then
     echo "⚠️  WARNING: OPENAI_API_KEY not set!"
-    echo "Please run: export OPENAI_API_KEY='your-key-here'"
+    echo "Add OPENAI_API_KEY=... to .env in the project root."
     echo ""
     read -p "Press Enter to continue anyway or Ctrl+C to exit..."
 fi
@@ -35,7 +45,7 @@ tell application "Terminal"
     -- Tab 2: AI Backend
     tell application "System Events" to keystroke "t" using command down
     delay 0.5
-    do script "cd '$PROJECT_DIR' && echo '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━' && echo '  🟢 AI Backend (Port 8000)' && echo '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━' && echo '' && export OPENAI_API_KEY='$OPENAI_API_KEY' && ./restart_ai_backend.sh" in front window
+    do script "cd '$PROJECT_DIR' && echo '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━' && echo '  🟢 AI Backend (Port 8000)' && echo '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━' && echo '' && ./restart_ai_backend.sh" in front window
     
     -- Wait a moment
     delay 1

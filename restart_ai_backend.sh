@@ -7,6 +7,15 @@ echo "  Restarting AI Backend"
 echo "========================================"
 echo ""
 
+# Load API key and other vars from project .env
+if [ -f .env ]; then
+    set -a
+    # shellcheck disable=SC1091
+    source .env
+    set +a
+    echo "✅ Loaded environment from .env"
+fi
+
 # Kill any process using port 8000
 echo "🔍 Checking for processes on port 8000..."
 PID=$(lsof -ti:8000)
@@ -39,11 +48,11 @@ cd death_sentence/agents
 pip install -q -r requirements.txt
 cd ../..
 
-# Check for OpenAI API key
+# Check for OpenAI API key (from .env or shell environment)
 if [ -z "$OPENAI_API_KEY" ]; then
     echo ""
     echo "⚠️  WARNING: OPENAI_API_KEY not set!"
-    echo "Please set it with: export OPENAI_API_KEY='your-key-here'"
+    echo "Add OPENAI_API_KEY=... to .env in the project root, or export it in your shell."
     echo ""
     read -p "Press Enter to continue anyway (will fail) or Ctrl+C to exit..."
 fi

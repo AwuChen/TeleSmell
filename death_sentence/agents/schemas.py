@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import List, Literal
+from typing import List, Literal, Optional
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 
@@ -19,9 +19,20 @@ class ScentItem(BaseModel):
     scent_duration: int = Field(ge=1, le=30)
 
 
+class CartridgeSwapInfo(BaseModel):
+    required: bool = True
+    side_to_swap: str
+    swap_to_set: str
+    missing_scents: List[str]
+    instruction: str
+
+
 class ComposeResponse(BaseModel):
     scent_sequence: List[ScentItem]
     justification: str
+    session_id: str = ""
+    cartridge_swap: Optional[CartridgeSwapInfo] = None
+    playable_now: bool = True
 
     @field_validator("scent_sequence")
     @classmethod
@@ -43,12 +54,16 @@ class FeedbackRequest(BaseModel):
     original_sequence: List[ScentItem]
     prior_rounds: List[FeedbackRound] = []
     latest_feedback: str = Field(min_length=1)
+    session_id: Optional[str] = None
 
 
 class FeedbackResponse(BaseModel):
     scent_sequence: List[ScentItem]
     justification: str
     changes_made: str
+    session_id: str = ""
+    cartridge_swap: Optional[CartridgeSwapInfo] = None
+    playable_now: bool = True
 
     @field_validator("scent_sequence")
     @classmethod
@@ -57,4 +72,9 @@ class FeedbackResponse(BaseModel):
         if total != 60:
             raise ValueError(f"Total duration must equal 60, got {total}")
         return value
+
+
+class CartridgeStateUpdate(BaseModel):
+    left_set: str
+    right_set: str
 

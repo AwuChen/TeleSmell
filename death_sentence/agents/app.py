@@ -1,28 +1,54 @@
 from __future__ import annotations
 
-import json
-from pathlib import Path
-from typing import Dict, Any
+from typing import Any, Dict, List, Optional, Tuple, Union
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
-from .schemas import ComposeRequest, ComposeResponse, FeedbackRequest, FeedbackResponse
+from .schemas import (
+    CartridgeStateUpdate,
+    ComposeRequest,
+    ComposeResponse,
+    FeedbackRequest,
+    FeedbackResponse,
+    ScentItem,
+)
 from .settings import settings
 from .openai_client import compose_with_openai, refine_with_openai, transcribe_audio
+from .conversation_logger import append_event, new_session_id
+from .cartridge import (
+    analyze_swap_requirement,
+    build_active_scents,
+    build_catalog_scents,
+    get_cartridge_status,
+    load_cartridge_config,
+    load_cartridge_state,
+    save_cartridge_state,
+)
+
+
+def _cartridge_context() -> Tuple[Dict[str, Any], Dict[str, str], Dict[str, Dict[str, Any]], Dict[str, Dict[str, Any]]]:
+    config = load_cartridge_config(settings.cartridge_sets_path)
+    state = load_cartridge_state(settings.cartridge_state_path, config)
+    active = build_active_scents(config, state)
+    catalog = build_catalog_scents(config, state)
+    return config, state, active, catalog
 
 
 def load_scents() -> Dict[str, Any]:
-    path: Path = settings.scents_path
-    if not path.exists():
-        raise FileNotFoundError(f"Scents JSON not found at {path}")
-    with path.open("r", encoding="utf-8") as f:
-        all_scents = json.load(f)
-    # Only include scents with device locations 1-12
-    return {
-        name: info for name, info in all_scents.items()
-        if 1 <= int(info.get("location", 0)) <= 12
-    }
+    """Return the full scent catalog for AI composition (includes unloaded alternate-set scents)."""
+    _, _, _, catalog = _cartridge_context()
+    return catalog
+
+
+def _attach_swap_info(
+    response: Union[ComposeResponse, FeedbackResponse],
+    sequence: List[ScentItem],
+) -> Union[ComposeResponse, FeedbackResponse]:
+    config, state, _, catalog = _cartridge_context()
+    swap = analyze_swap_requirement(sequence, catalog, config, state)
+    playable_now = swap is None
+    return response.model_copy(update={"cartridge_swap": swap, "playable_now": playable_now})
 
 
 app = FastAPI(title="Etherea Scent Composer")
@@ -41,10 +67,62 @@ def health() -> Dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/cartridge/status")
+def cartridge_status() -> Dict[str, Any]:
+    try:
+        config, state, active, catalog = _cartridge_context()
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+    status = get_cartridge_status(config, state)
+    return {
+        **status,
+        "active_scents": active,
+        "catalog_size": len(catalog),
+    }
+
+
+@app.get("/cartridge/active")
+def cartridge_active() -> Dict[str, Any]:
+    """Scents currently loaded in the device with slot locations (for playback)."""
+    try:
+        config, state, active, _ = _cartridge_context()
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+    return {
+        "state": state,
+        "status": get_cartridge_status(config, state),
+        "scents": active,
+    }
+
+
+@app.put("/cartridge/state")
+def update_cartridge_state(update: CartridgeStateUpdate) -> Dict[str, Any]:
+    try:
+        config = load_cartridge_config(settings.cartridge_sets_path)
+        state = save_cartridge_state(
+            settings.cartridge_state_path,
+            config,
+            update.model_dump(),
+        )
+    except (FileNotFoundError, ValueError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    active = build_active_scents(config, state)
+    return {
+        "state": state,
+        "status": get_cartridge_status(config, state),
+        "scents": active,
+    }
+
+
 @app.post("/compose", response_model=ComposeResponse)
 def compose(request: ComposeRequest) -> ComposeResponse:
     try:
-        scents = load_scents()
+        config, state, _, catalog = _cartridge_context()
+        scents = catalog
+        cartridge_status = get_cartridge_status(config, state)
     except FileNotFoundError as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -52,17 +130,28 @@ def compose(request: ComposeRequest) -> ComposeResponse:
         raise HTTPException(status_code=500, detail="OPENAI_API_KEY not configured")
 
     try:
-        result = compose_with_openai(request.sentence, scents)
-        return result
+        result = compose_with_openai(request.sentence, scents, cartridge_status)
+        session_id = new_session_id()
+        output = result.model_copy(update={"session_id": session_id})
+        output = _attach_swap_info(output, output.scent_sequence)
+        append_event(
+            "compose",
+            session_id=session_id,
+            human_input=request.sentence,
+            request=request.model_dump(),
+            response=output.model_dump(),
+        )
+        return output
     except Exception as e:
-        # Surface errors for debugging; in production, sanitize
         raise HTTPException(status_code=422, detail=str(e))
 
 
 @app.post("/feedback", response_model=FeedbackResponse)
 def feedback(request: FeedbackRequest) -> FeedbackResponse:
     try:
-        scents = load_scents()
+        config, state, _, catalog = _cartridge_context()
+        scents = catalog
+        cartridge_status = get_cartridge_status(config, state)
     except FileNotFoundError as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -70,14 +159,27 @@ def feedback(request: FeedbackRequest) -> FeedbackResponse:
         raise HTTPException(status_code=500, detail="OPENAI_API_KEY not configured")
 
     try:
-        result = refine_with_openai(request, scents)
-        return result
+        result = refine_with_openai(request, scents, cartridge_status)
+        session_id = request.session_id or new_session_id()
+        output = result.model_copy(update={"session_id": session_id})
+        output = _attach_swap_info(output, output.scent_sequence)
+        append_event(
+            "feedback",
+            session_id=session_id,
+            human_input=request.latest_feedback,
+            request=request.model_dump(),
+            response=output.model_dump(),
+        )
+        return output
     except Exception as e:
         raise HTTPException(status_code=422, detail=str(e))
 
 
 @app.post("/transcribe")
-async def transcribe(audio: UploadFile = File(...)) -> Dict[str, str]:
+async def transcribe(
+    audio: UploadFile = File(...),
+    session_id: Optional[str] = Form(None),
+) -> Dict[str, str]:
     """Transcribe audio using OpenAI Whisper."""
     if not settings.openai_api_key:
         raise HTTPException(status_code=500, detail="OPENAI_API_KEY not configured")
@@ -86,8 +188,13 @@ async def transcribe(audio: UploadFile = File(...)) -> Dict[str, str]:
     try:
         content = await audio.read()
         text = transcribe_audio(content, audio.filename or "audio.webm")
+        append_event(
+            "transcribe",
+            session_id=session_id,
+            human_input=text,
+            request={"filename": audio.filename, "content_type": audio.content_type},
+            response={"text": text},
+        )
         return {"text": text}
     except Exception as e:
         raise HTTPException(status_code=422, detail=str(e))
-
-

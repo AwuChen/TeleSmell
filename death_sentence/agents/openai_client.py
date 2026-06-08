@@ -2,13 +2,19 @@ from __future__ import annotations
 
 import io
 import json
-from typing import Any, Dict, List
+import logging
+from typing import Any, Dict, List, Optional, Type, TypeVar
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from openai import OpenAI
+from pydantic import BaseModel
 
-from .schemas import ComposeResponse, FeedbackRequest, FeedbackResponse, ScentItem
+from .schemas import ComposeResponse, FeedbackRequest, FeedbackResponse
 from .settings import settings
+
+log = logging.getLogger(__name__)
+
+T = TypeVar("T", bound=BaseModel)
 
 
 def transcribe_audio(audio_bytes: bytes, filename: str = "audio.webm") -> str:
@@ -20,7 +26,11 @@ def transcribe_audio(audio_bytes: bytes, filename: str = "audio.webm") -> str:
     return response.text
 
 
-def _render_prompt(template_name: str, scents: Dict[str, Any]) -> str:
+def _render_prompt(
+    template_name: str,
+    scents: Dict[str, Any],
+    cartridge_status: Optional[Dict[str, Any]] = None,
+) -> str:
     env = Environment(
         loader=FileSystemLoader(settings.prompts_dir),
         autoescape=select_autoescape(enabled_extensions=("j2",)),
@@ -29,83 +39,175 @@ def _render_prompt(template_name: str, scents: Dict[str, Any]) -> str:
     )
     template = env.get_template(template_name)
     scents_json = json.dumps(scents, ensure_ascii=False, indent=4)
-    return template.render(scents_json=scents_json)
+    cartridge_status_json = json.dumps(cartridge_status or {}, ensure_ascii=False, indent=4)
+    return template.render(
+        scents_json=scents_json,
+        cartridge_status_json=cartridge_status_json,
+    )
 
 
-def _build_schema(scents: Dict[str, Any]) -> Dict[str, Any]:
-    # Kept for reference if switching back to json_schema; not used by parse()
+def _build_schema(scents: Dict[str, Any], *, include_changes_made: bool = False) -> Dict[str, Any]:
     scent_names = list(scents.keys())
+    properties: Dict[str, Any] = {
+        "scent_sequence": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "scent_name": {"type": "string", "enum": scent_names},
+                    "scent_duration": {"type": "integer", "minimum": 1, "maximum": 30},
+                },
+                "required": ["scent_name", "scent_duration"],
+            },
+        },
+        "justification": {"type": "string"},
+    }
+    required = ["scent_sequence", "justification"]
+    if include_changes_made:
+        properties["changes_made"] = {"type": "string"}
+        required.append("changes_made")
+
     return {
         "type": "object",
         "additionalProperties": False,
-        "properties": {
-            "scent_sequence": {
-                "type": "array",
-                "minItems": 1,
-                "items": {
-                    "type": "object",
-                    "additionalProperties": False,
-                    "properties": {
-                        "scent_name": {"type": "string", "enum": scent_names},
-                        "scent_duration": {"type": "integer", "minimum": 1, "maximum": 30},
-                    },
-                    "required": ["scent_name", "scent_duration"],
-                },
-            },
-            "justification": {"type": "string"},
-        },
-        "required": ["scent_sequence", "justification"],
+        "properties": properties,
+        "required": required,
     }
 
 
-def compose_with_openai(sentence: str, scents: Dict[str, Any]) -> ComposeResponse:
-    system_prompt = _render_prompt("system_prompt.j2", scents)
-    client = OpenAI(api_key=settings.openai_api_key)
+def _extract_message_text(response: Any) -> str:
+    choice = response.choices[0]
+    message = choice.message
+    if getattr(message, "content", None):
+        return message.content
+    if getattr(message, "parsed", None) is not None:
+        parsed = message.parsed
+        if isinstance(parsed, BaseModel):
+            return parsed.model_dump_json()
+        return json.dumps(parsed)
+    raise ValueError("No text content in chat completion response")
 
-    # Use Responses API structured parsing into a Pydantic model
-    try:
-        response = client.responses.parse(
-            model=settings.openai_model,
-            input=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": sentence},
-            ],
-            text_format=ComposeResponse,
-        )
-        # New SDKs expose the parsed object directly
-        if hasattr(response, "output_parsed") and response.output_parsed is not None:
-            parsed = response.output_parsed
-            # Ensure it's a Pydantic model instance
-            if isinstance(parsed, ComposeResponse):
-                return parsed
-            # If SDK returns dict instead
-            return ComposeResponse.model_validate(parsed)
-        # Fallback: try output_text
-        if hasattr(response, "output_text") and response.output_text:
-            return ComposeResponse.model_validate_json(response.output_text)
-    except Exception:
-        # Fall back to a json_schema flow for older SDKs
-        schema = _build_schema(scents)
-        legacy = client.responses.create(
-            model=settings.openai_model,
-            instructions=system_prompt,
-            input=sentence,
-            response_format={
-                "type": "json_schema",
-                "json_schema": {
-                    "name": "ScentSequence",
-                    "schema": schema,
-                    "strict": True,
-                },
+
+def _chat_parse(
+    client: OpenAI,
+    *,
+    system_prompt: str,
+    user_message: str,
+    response_model: Type[T],
+    max_completion_tokens: Optional[int] = None,
+) -> T:
+    """Structured output via Chat Completions (works with gpt-4o-mini and gpt-5)."""
+    kwargs: Dict[str, Any] = {
+        "model": settings.openai_model,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_message},
+        ],
+        "response_format": response_model,
+    }
+    if max_completion_tokens is not None:
+        kwargs["max_completion_tokens"] = max_completion_tokens
+
+    response = client.chat.completions.parse(**kwargs)
+    parsed = response.choices[0].message.parsed
+    if parsed is None:
+        raise ValueError("Model returned no parsed structured output")
+    if isinstance(parsed, response_model):
+        return parsed
+    return response_model.model_validate(parsed)
+
+
+def _chat_json_schema_fallback(
+    client: OpenAI,
+    *,
+    system_prompt: str,
+    user_message: str,
+    response_model: Type[T],
+    schema: Dict[str, Any],
+    schema_name: str,
+    max_completion_tokens: Optional[int] = None,
+) -> T:
+    kwargs: Dict[str, Any] = {
+        "model": settings.openai_model,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_message},
+        ],
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+                "name": schema_name,
+                "schema": schema,
+                "strict": True,
             },
+        },
+    }
+    if max_completion_tokens is not None:
+        kwargs["max_completion_tokens"] = max_completion_tokens
+
+    response = client.chat.completions.create(**kwargs)
+    raw_text = _extract_message_text(response)
+    return response_model.model_validate_json(raw_text)
+
+
+def _complete_structured(
+    client: OpenAI,
+    *,
+    system_prompt: str,
+    user_message: str,
+    response_model: Type[T],
+    schema: Dict[str, Any],
+    schema_name: str,
+    max_completion_tokens: Optional[int] = None,
+) -> T:
+    try:
+        return _chat_parse(
+            client,
+            system_prompt=system_prompt,
+            user_message=user_message,
+            response_model=response_model,
+            max_completion_tokens=max_completion_tokens,
         )
-        raw_text = getattr(legacy, "output_text", None)
-        if not raw_text:
-            try:
-                raw_text = legacy.output[0].content[0].text  # type: ignore[index]
-            except Exception:
-                raw_text = str(legacy)
-        return ComposeResponse.model_validate_json(raw_text)
+    except Exception as primary_err:
+        log.warning(
+            "chat.completions.parse failed (%s), trying json_schema fallback",
+            primary_err,
+        )
+        try:
+            return _chat_json_schema_fallback(
+                client,
+                system_prompt=system_prompt,
+                user_message=user_message,
+                response_model=response_model,
+                schema=schema,
+                schema_name=schema_name,
+                max_completion_tokens=max_completion_tokens,
+            )
+        except Exception as fallback_err:
+            raise RuntimeError(
+                f"Structured completion failed: {primary_err}; fallback: {fallback_err}"
+            ) from fallback_err
+
+
+def compose_with_openai(
+    sentence: str,
+    scents: Dict[str, Any],
+    cartridge_status: Optional[Dict[str, Any]] = None,
+) -> ComposeResponse:
+    system_prompt = _render_prompt("system_prompt.j2", scents, cartridge_status)
+    client = OpenAI(api_key=settings.openai_api_key)
+    schema = _build_schema(scents)
+    return _complete_structured(
+        client,
+        system_prompt=system_prompt,
+        user_message=sentence,
+        response_model=ComposeResponse,
+        schema=schema,
+        schema_name="ScentSequence",
+        max_completion_tokens=2048,
+    )
 
 
 def _build_feedback_user_message(request: FeedbackRequest) -> str:
@@ -114,7 +216,6 @@ def _build_feedback_user_message(request: FeedbackRequest) -> str:
         {"scent_name": s.scent_name, "scent_duration": s.scent_duration}
         for s in request.original_sequence
     ]
-    # If there are prior rounds, the "current" sequence is the last round's result
     if request.prior_rounds:
         last = request.prior_rounds[-1]
         current_seq = [
@@ -137,76 +238,22 @@ def _build_feedback_user_message(request: FeedbackRequest) -> str:
     )
 
 
-def _build_feedback_schema(scents: Dict[str, Any]) -> Dict[str, Any]:
-    """JSON schema for feedback response (includes changes_made)."""
-    scent_names = list(scents.keys())
-    return {
-        "type": "object",
-        "additionalProperties": False,
-        "properties": {
-            "scent_sequence": {
-                "type": "array",
-                "minItems": 1,
-                "items": {
-                    "type": "object",
-                    "additionalProperties": False,
-                    "properties": {
-                        "scent_name": {"type": "string", "enum": scent_names},
-                        "scent_duration": {"type": "integer", "minimum": 1, "maximum": 30},
-                    },
-                    "required": ["scent_name", "scent_duration"],
-                },
-            },
-            "justification": {"type": "string"},
-            "changes_made": {"type": "string"},
-        },
-        "required": ["scent_sequence", "justification", "changes_made"],
-    }
-
-
-def refine_with_openai(request: FeedbackRequest, scents: Dict[str, Any]) -> FeedbackResponse:
+def refine_with_openai(
+    request: FeedbackRequest,
+    scents: Dict[str, Any],
+    cartridge_status: Optional[Dict[str, Any]] = None,
+) -> FeedbackResponse:
     """Refine an existing scent composition based on user feedback."""
-    system_prompt = _render_prompt("feedback_prompt.j2", scents)
+    system_prompt = _render_prompt("feedback_prompt.j2", scents, cartridge_status)
     user_message = _build_feedback_user_message(request)
     client = OpenAI(api_key=settings.openai_api_key)
-
-    try:
-        response = client.responses.parse(
-            model=settings.openai_model,
-            input=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_message},
-            ],
-            text_format=FeedbackResponse,
-            max_output_tokens=4096,
-        )
-        if hasattr(response, "output_parsed") and response.output_parsed is not None:
-            parsed = response.output_parsed
-            if isinstance(parsed, FeedbackResponse):
-                return parsed
-            return FeedbackResponse.model_validate(parsed)
-        if hasattr(response, "output_text") and response.output_text:
-            return FeedbackResponse.model_validate_json(response.output_text)
-    except Exception:
-        schema = _build_feedback_schema(scents)
-        legacy = client.responses.create(
-            model=settings.openai_model,
-            instructions=system_prompt,
-            input=user_message,
-            response_format={
-                "type": "json_schema",
-                "json_schema": {
-                    "name": "ScentRevision",
-                    "schema": schema,
-                    "strict": True,
-                },
-            },
-        )
-        raw_text = getattr(legacy, "output_text", None)
-        if not raw_text:
-            try:
-                raw_text = legacy.output[0].content[0].text  # type: ignore[index]
-            except Exception:
-                raw_text = str(legacy)
-        return FeedbackResponse.model_validate_json(raw_text)
-
+    schema = _build_schema(scents, include_changes_made=True)
+    return _complete_structured(
+        client,
+        system_prompt=system_prompt,
+        user_message=user_message,
+        response_model=FeedbackResponse,
+        schema=schema,
+        schema_name="ScentRevision",
+        max_completion_tokens=4096,
+    )

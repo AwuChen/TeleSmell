@@ -10,6 +10,16 @@ document.querySelector('.cta-button')?.addEventListener('mouseleave', function (
   this.style.setProperty('--chroma', '0.9');
 });
 
+document.getElementById('beginExperienceBtn')?.addEventListener('click', function (event) {
+  event.preventDefault();
+  var target = document.getElementById('experience');
+  if (target) {
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+});
+
 /**
  * Frequency section: record / stop button, then transcribe via OpenAI and show below circle
  */
@@ -115,6 +125,11 @@ document.querySelector('.cta-button')?.addEventListener('mouseleave', function (
         currentSequence = sequence;
         updateProgress('Playing on device', 95);
         renderProfile(sequence);
+        if (pendingCartridgeSwap && pendingCartridgeSwap.required) {
+          updateProgress('Cartridge swap required', 100);
+          setTimeout(hideProgress, 800);
+          return Promise.resolve();
+        }
         return playSequenceOnDevice().finally(function () {
           updateProgress('Complete', 100);
           setTimeout(hideProgress, 800);
@@ -135,6 +150,7 @@ document.querySelector('.cta-button')?.addEventListener('mouseleave', function (
     var form = new FormData();
     var ext = (mimeType || '').indexOf('webm') !== -1 ? 'webm' : 'ogg';
     form.append('audio', blob, 'recording.' + ext);
+    if (sessionId) form.append('session_id', sessionId);
 
     fetch(API_BASE + '/transcribe', {
       method: 'POST',
@@ -243,29 +259,134 @@ document.querySelector('.cta-button')?.addEventListener('mouseleave', function (
 Below is the original code for scent composition from death_sentence/script.js, now modified to take in the transcription and composed a scent sequence based on the transcription. 
 */
 
-// Base notes are loaded from scent_classification.json; file must exist
+// Base notes are loaded from the cartridge API; fallback to scent_classification.json
 const baseNotes = [];
 let scentsData = {};
+let cartridgeStatus = null;
+let pendingCartridgeSwap = null;
 let currentSequence = null; // Store the last generated sequence for playback
 
 // Feedback loop session state
 let sessionOriginalSentence = null;
 let sessionOriginalSequence = null;
 let sessionHistory = []; // Array of {feedback_text, changes_made, resulting_sequence}
+let sessionId = null;
 let isInFeedbackMode = false;
 
-// Attempt to load scent names dynamically from JSON (keys become base notes)
-fetch('./scent_classification.json?v=' + Date.now())
-  .then(r => { if (!r.ok) throw new Error('Missing scent_classification.json'); return r.json(); })
-  .then(data => {
-    scentsData = data || {};
-    const names = Object.keys(scentsData);
-    if (names.length === 0) throw new Error('scent_classification.json has no entries');
-    baseNotes.splice(0, baseNotes.length, ...names);
+// Load active cartridge scents (slot locations reflect what is physically loaded)
+function loadActiveCartridgeScents() {
+  return fetch(API_BASE + '/cartridge/active')
+    .then(function (res) {
+      if (!res.ok) throw new Error('Cartridge API unavailable');
+      return res.json();
+    })
+    .then(function (data) {
+      scentsData = data.scents || {};
+      cartridgeStatus = data.status || null;
+      const names = Object.keys(scentsData);
+      baseNotes.splice(0, baseNotes.length, ...names);
+      renderCartridgeStatus();
+      return data;
+    })
+    .catch(function (err) {
+      console.warn('Cartridge API failed, falling back to scent_classification.json', err);
+      return fetch('./scent_classification.json?v=' + Date.now())
+        .then(function (r) { if (!r.ok) throw new Error('Missing scent_classification.json'); return r.json(); })
+        .then(function (data) {
+          scentsData = data || {};
+          const names = Object.keys(scentsData);
+          if (names.length === 0) throw new Error('scent_classification.json has no entries');
+          baseNotes.splice(0, baseNotes.length, ...names);
+        });
+    });
+}
+
+loadActiveCartridgeScents();
+
+function cartridgeShortLabel(label, setId) {
+  if (!label) return setId || '';
+  if (setId === 'perfume' || /perfume/i.test(label)) return 'Perfume';
+  if (/food/i.test(label)) return 'Food';
+  return label.replace(/\s*\(.*\)\s*/g, '').trim();
+}
+
+function renderCartridgeStatus() {
+  var statusEl = document.getElementById('cartridgeStatusText');
+  if (!statusEl || !cartridgeStatus) return;
+  var left = cartridgeShortLabel(cartridgeStatus.left_label, cartridgeStatus.left_set);
+  var right = cartridgeShortLabel(cartridgeStatus.right_label, cartridgeStatus.right_set);
+  statusEl.textContent = 'L · ' + left + '  ·  R · ' + right;
+}
+
+function showCartridgeSwapNotice(swapInfo) {
+  pendingCartridgeSwap = swapInfo || null;
+  var blockEl = document.getElementById('cartridgeSwapBlock');
+  var noticeEl = document.getElementById('cartridgeSwapNotice');
+  var confirmBtn = document.getElementById('cartridgeConfirmSwapBtn');
+  if (!blockEl || !noticeEl) return;
+
+  if (!swapInfo || !swapInfo.required) {
+    blockEl.hidden = true;
+    noticeEl.textContent = '';
+    return;
+  }
+
+  blockEl.hidden = false;
+  noticeEl.textContent = swapInfo.instruction;
+  if (confirmBtn) {
+    confirmBtn.dataset.side = swapInfo.side_to_swap;
+    confirmBtn.dataset.swapTo = swapInfo.swap_to_set;
+  }
+}
+
+function applyCartridgeSwapState(side, swapToSet) {
+  var leftSet = (cartridgeStatus && cartridgeStatus.left_set) || 'food_left';
+  var rightSet = (cartridgeStatus && cartridgeStatus.right_set) || 'food_right';
+  if (side === 'left') {
+    leftSet = swapToSet;
+  } else if (side === 'right') {
+    rightSet = swapToSet;
+  }
+
+  return fetch(API_BASE + '/cartridge/state', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ left_set: leftSet, right_set: rightSet })
   })
-  .catch(err => {
-    console.error(err);
-  });
+    .then(function (res) {
+      if (!res.ok) return res.json().then(function (body) { throw new Error(body.detail || res.statusText); });
+      return res.json();
+    })
+    .then(function (data) {
+      scentsData = data.scents || {};
+      cartridgeStatus = data.status || null;
+      renderCartridgeStatus();
+      showCartridgeSwapNotice(null);
+      alert('Cartridge state updated. You can play the sequence now.');
+      return playSequenceOnDevice();
+    })
+    .catch(function (err) {
+      alert('Could not update cartridge state: ' + err.message);
+    });
+}
+
+document.getElementById('cartridgeConfirmSwapBtn')?.addEventListener('click', function () {
+  var side = this.dataset.side;
+  var swapTo = this.dataset.swapTo;
+  if (!side || !swapTo) return;
+  applyCartridgeSwapState(side, swapTo);
+});
+
+function handleComposeResponse(data) {
+  if (data.session_id) sessionId = data.session_id;
+  console.log('[Compose] Justification:', data.justification);
+  if (data.cartridge_swap && data.cartridge_swap.required) {
+    showCartridgeSwapNotice(data.cartridge_swap);
+  } else {
+    showCartridgeSwapNotice(null);
+  }
+  return data.scent_sequence || null;
+}
 
 async function composeScent(sentence) {
   try {
@@ -280,8 +401,7 @@ async function composeScent(sentence) {
       return null;
     }
     const data = await res.json();
-    console.log('[Compose] Justification:', data.justification);
-    return data.scent_sequence || null;
+    return handleComposeResponse(data);
   } catch (err) {
     console.error(err);
     alert('Network error calling composition service. Is the backend running on :8000?');
@@ -298,7 +418,8 @@ async function feedbackScent(feedbackText) {
         original_sentence: sessionOriginalSentence,
         original_sequence: sessionOriginalSequence,
         prior_rounds: sessionHistory,
-        latest_feedback: feedbackText
+        latest_feedback: feedbackText,
+        session_id: sessionId
       })
     });
     if (!res.ok) {
@@ -308,6 +429,7 @@ async function feedbackScent(feedbackText) {
     }
     const data = await res.json();
     if (data.scent_sequence) {
+      if (data.session_id) sessionId = data.session_id;
       sessionHistory.push({
         feedback_text: feedbackText,
         changes_made: data.changes_made || '',
@@ -316,6 +438,11 @@ async function feedbackScent(feedbackText) {
     }
     console.log('[Feedback] Justification:', data.justification);
     console.log('[Feedback] Changes made:', data.changes_made);
+    if (data.cartridge_swap && data.cartridge_swap.required) {
+      showCartridgeSwapNotice(data.cartridge_swap);
+    } else {
+      showCartridgeSwapNotice(null);
+    }
     return data.scent_sequence || null;
   } catch (err) {
     console.error(err);
@@ -328,6 +455,7 @@ function resetSession() {
   sessionOriginalSentence = null;
   sessionOriginalSequence = null;
   sessionHistory = [];
+  sessionId = null;
   isInFeedbackMode = false;
 }
 
@@ -393,6 +521,18 @@ async function playSequenceOnDevice() {
   if (!currentSequence || currentSequence.length === 0) {
     alert('No sequence to play. Generate a scent sequence first!');
     return;
+  }
+
+  if (pendingCartridgeSwap && pendingCartridgeSwap.required) {
+    alert('Cartridge swap required before playback:\n\n' + pendingCartridgeSwap.instruction);
+    return;
+  }
+
+  // Refresh active scents so slot locations match the loaded cartridge halves
+  try {
+    await loadActiveCartridgeScents();
+  } catch (e) {
+    console.warn('Could not refresh cartridge scents', e);
   }
 
   // Convert scent names to scent_ids using the location field, skipping unknown scents

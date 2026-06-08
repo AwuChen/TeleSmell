@@ -16,15 +16,15 @@
     <main class="content">
       <section class="left">
         <h1 class="headline">
-          Branding with intangible.<br>
-          Marketing by scent.<br>
-          
+          Large<br>
+          Language<br>
+          Smell
         </h1>
         <div class="l-separator" aria-hidden="true"></div>
         <p class="body">
           Leveraging LLMs to ground sensory experience in narrative structure to create multimodal emotional resonance
         </p>
-        <a href="#" class="cta-button">EXPLORE YOUR BRAND</a>
+        <a href="#experience" class="cta-button" id="beginExperienceBtn">Begin Your Experience</a>
       </section>
 
       <section class="right" aria-hidden="true">
@@ -97,11 +97,8 @@
       </section>
     </main>
 
-    <!-- Buffer between landing and frequency section -->
-    <div class="frequency-buffer" aria-hidden="true"></div>
-
     <!-- Frequency section: central ring + record button, 8 nodes, curved lines -->
-    <section class="frequency-section" aria-label="Frequency">
+    <section class="frequency-section" id="experience" aria-label="Frequency">
       <div class="frequency-curves" aria-hidden="true">
         <!-- Left: concave toward center (bulge right into the page) -->
         <svg class="curves-svg curves-left" viewBox="0 0 120 100" preserveAspectRatio="none">
@@ -159,24 +156,27 @@
         </div>
       </div>
 
-      <div class="frequency-transcription" id="frequencyTranscription" aria-live="polite">
-        <p class="frequency-transcription-label">Transcription</p>
+      <div class="frequency-controls" id="frequencyControls" aria-live="polite">
         <p class="frequency-transcription-text" id="frequencyTranscriptionText"></p>
         <p class="frequency-transcription-status" id="frequencyTranscriptionStatus"></p>
-        <div class="frequency-direct-input">
+
+        <div class="frequency-controls-row">
           <input
             type="text"
             id="frequencyDirectTextInput"
             class="frequency-direct-text-input"
-            placeholder="Or type text directly..."
+            placeholder="Describe a scent experience..."
             aria-label="Direct text input"
           >
-          <button type="button" id="frequencyDirectSubmitBtn" class="frequency-direct-submit-btn">Submit Text</button>
+          <button type="button" id="frequencyDirectSubmitBtn" class="frequency-control-btn">Submit</button>
+          <button type="button" id="playSequenceBtn" class="frequency-control-btn frequency-control-btn-primary" onclick="playSequenceOnDevice()">Play</button>
         </div>
-      </div>
 
-      <div class="device-controls frequency-device-controls">
-        <button id="playSequenceBtn" class="cta-button frequency-play-btn" onclick="playSequenceOnDevice()">PLAY ON DEVICE</button>
+        <p class="cartridge-line" id="cartridgeStatusText"></p>
+        <div class="cartridge-swap" id="cartridgeSwapBlock" hidden>
+          <p class="cartridge-swap-notice" id="cartridgeSwapNotice"></p>
+          <button type="button" id="cartridgeConfirmSwapBtn" class="frequency-control-btn">Cartridge swapped</button>
+        </div>
       </div>
 
     </section>
