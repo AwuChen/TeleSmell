@@ -63,6 +63,19 @@
             margin: 20px 0;
             min-height: 100px;
         }
+        .sequence-list h3 {
+            margin-top: 0;
+        }
+        .sequence-hint {
+            color: #666;
+            font-size: 13px;
+            margin: 0 0 10px;
+        }
+        #sequenceList {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
         .sequence-item {
             background: white;
             padding: 10px;
@@ -72,6 +85,30 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 10px;
+            cursor: grab;
+            user-select: none;
+            transition: box-shadow 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
+        }
+        .sequence-item:active {
+            cursor: grabbing;
+        }
+        .sequence-item.dragging {
+            opacity: 0.45;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        }
+        .sequence-item.drag-over {
+            border-top: 3px solid #007bff;
+        }
+        .sequence-item .drag-handle {
+            color: #999;
+            font-size: 16px;
+            letter-spacing: -2px;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+        .sequence-item .item-label {
+            flex: 1;
         }
         .remove-btn {
             background-color: #dc3545;
@@ -165,6 +202,7 @@
         
         <div class="sequence-list">
             <h3>Sequence List:</h3>
+            <p class="sequence-hint">Drag items to reorder</p>
             <ul id="sequenceList"></ul>
             <p id="emptyMessage" style="color: #666; font-style: italic;">No scents in sequence. Add some above!</p>
         </div>
@@ -176,6 +214,7 @@
     <script>
         let sequence = [];
         let statusTimeout = null;
+        let dragFromIndex = null;
 
         function showStatus(message, isError = false, autoHide = true) {
             const statusDiv = document.getElementById('status');
@@ -244,11 +283,63 @@
             sequence.forEach((item, index) => {
                 const li = document.createElement('li');
                 li.className = 'sequence-item';
+                li.draggable = true;
+                li.dataset.index = String(index);
                 li.innerHTML = `
-                    <span>Scent ${item.scent_id} for ${item.duration} seconds</span>
-                    <button class="remove-btn" onclick="removeScent(${index})">Remove</button>
+                    <span class="drag-handle" aria-hidden="true">⠿</span>
+                    <span class="item-label">Scent ${item.scent_id} for ${item.duration} seconds</span>
+                    <button class="remove-btn" type="button" data-remove-index="${index}">Remove</button>
                 `;
+
+                li.addEventListener('dragstart', (e) => {
+                    dragFromIndex = index;
+                    li.classList.add('dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', String(index));
+                });
+
+                li.addEventListener('dragend', () => {
+                    dragFromIndex = null;
+                    list.querySelectorAll('.sequence-item').forEach((el) => {
+                        el.classList.remove('dragging', 'drag-over');
+                    });
+                });
+
+                li.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragFromIndex === null || dragFromIndex === index) return;
+                    list.querySelectorAll('.sequence-item').forEach((el) => el.classList.remove('drag-over'));
+                    li.classList.add('drag-over');
+                });
+
+                li.addEventListener('dragleave', () => {
+                    li.classList.remove('drag-over');
+                });
+
+                li.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    li.classList.remove('drag-over');
+                    const fromIndex = dragFromIndex !== null
+                        ? dragFromIndex
+                        : parseInt(e.dataTransfer.getData('text/plain'), 10);
+                    const toIndex = index;
+                    if (Number.isNaN(fromIndex) || fromIndex === toIndex) return;
+
+                    const [moved] = sequence.splice(fromIndex, 1);
+                    sequence.splice(toIndex, 0, moved);
+                    updateSequenceList();
+                    showStatus(`Moved Scent ${moved.scent_id} to position ${toIndex + 1}`);
+                });
+
                 list.appendChild(li);
+            });
+
+            list.querySelectorAll('[data-remove-index]').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    removeScent(parseInt(btn.getAttribute('data-remove-index'), 10));
+                });
             });
         }
 

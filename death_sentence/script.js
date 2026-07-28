@@ -168,7 +168,7 @@ synthBtn.addEventListener('click', async () => {
     const loc = meta && meta.location ? ` [${meta.location}]` : '';
     return `${item.scent_name} (${item.scent_duration}s)${loc}`;
   });
-  const strengths = sequence.map(item => Math.round((item.scent_duration / 30) * 100));
+  const strengths = sequence.map(item => Math.round((item.scent_duration / 15) * 100));
   const mortality = computeMortality(prompt);
   renderProfile({ notes, strengths, mortality });
 });

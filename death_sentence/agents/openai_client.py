@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import io
 import json
 import logging
@@ -11,6 +12,7 @@ from pydantic import BaseModel
 
 from .schemas import ComposeResponse, FeedbackRequest, FeedbackResponse
 from .settings import settings
+from .example_bank import find_similar
 
 log = logging.getLogger(__name__)
 
@@ -26,10 +28,43 @@ def transcribe_audio(audio_bytes: bytes, filename: str = "audio.webm") -> str:
     return response.text
 
 
+IMAGE_DESCRIPTION_PROMPT = (
+    "Describe this image as sensory prose suitable for composing a scent experience. "
+    "Focus on smells, atmosphere, mood, textures, food, nature, and emotional tone. "
+    "Write 1-3 short sentences in evocative descriptive language. "
+    "Do not mention that this is an image."
+)
+
+
+def describe_image(image_bytes: bytes, content_type: str) -> str:
+    """Describe an uploaded image using OpenAI vision."""
+    client = OpenAI(api_key=settings.openai_api_key)
+    mime = content_type or "image/jpeg"
+    data_url = f"data:{mime};base64,{base64.standard_b64encode(image_bytes).decode('ascii')}"
+    response = client.chat.completions.create(
+        model=settings.openai_vision_model,
+        messages=[
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": IMAGE_DESCRIPTION_PROMPT},
+                    {"type": "image_url", "image_url": {"url": data_url}},
+                ],
+            }
+        ],
+        max_completion_tokens=300,
+    )
+    text = response.choices[0].message.content
+    if not text:
+        raise ValueError("No description returned for image")
+    return text.strip()
+
+
 def _render_prompt(
     template_name: str,
     scents: Dict[str, Any],
     cartridge_status: Optional[Dict[str, Any]] = None,
+    learned_examples: Optional[List[Dict[str, Any]]] = None,
 ) -> str:
     env = Environment(
         loader=FileSystemLoader(settings.prompts_dir),
@@ -40,9 +75,14 @@ def _render_prompt(
     template = env.get_template(template_name)
     scents_json = json.dumps(scents, ensure_ascii=False, indent=4)
     cartridge_status_json = json.dumps(cartridge_status or {}, ensure_ascii=False, indent=4)
+    learned_examples_json = json.dumps(learned_examples or [], ensure_ascii=False, indent=4)
     return template.render(
         scents_json=scents_json,
         cartridge_status_json=cartridge_status_json,
+        learned_examples=learned_examples or [],
+        learned_examples_json=learned_examples_json,
+        sequence_total_seconds=settings.sequence_total_seconds,
+        scent_duration_max=settings.scent_duration_max,
     )
 
 
@@ -57,7 +97,11 @@ def _build_schema(scents: Dict[str, Any], *, include_changes_made: bool = False)
                 "additionalProperties": False,
                 "properties": {
                     "scent_name": {"type": "string", "enum": scent_names},
-                    "scent_duration": {"type": "integer", "minimum": 1, "maximum": 30},
+                    "scent_duration": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": settings.scent_duration_max,
+                    },
                 },
                 "required": ["scent_name", "scent_duration"],
             },
@@ -196,7 +240,13 @@ def compose_with_openai(
     scents: Dict[str, Any],
     cartridge_status: Optional[Dict[str, Any]] = None,
 ) -> ComposeResponse:
-    system_prompt = _render_prompt("system_prompt.j2", scents, cartridge_status)
+    learned_examples = find_similar(sentence)
+    system_prompt = _render_prompt(
+        "system_prompt.j2",
+        scents,
+        cartridge_status,
+        learned_examples=learned_examples,
+    )
     client = OpenAI(api_key=settings.openai_api_key)
     schema = _build_schema(scents)
     return _complete_structured(

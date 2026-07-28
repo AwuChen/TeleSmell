@@ -163,6 +163,18 @@
         <p class="frequency-transcription-text" id="frequencyTranscriptionText"></p>
         <p class="frequency-transcription-status" id="frequencyTranscriptionStatus"></p>
 
+        <div class="frequency-controls-row frequency-controls-row-secondary">
+          <label class="frequency-control-btn frequency-image-upload-label">
+            Upload image
+            <input
+              type="file"
+              id="frequencyImageInput"
+              class="frequency-image-input"
+              accept="image/*"
+            >
+          </label>
+        </div>
+
         <div class="frequency-controls-row">
           <input
             type="text"
@@ -173,17 +185,14 @@
           >
           <button type="button" id="frequencyDirectSubmitBtn" class="frequency-control-btn">Submit</button>
           <button type="button" id="playSequenceBtn" class="frequency-control-btn frequency-control-btn-primary" onclick="playSequenceOnDevice()">Play</button>
+          <button type="button" id="acceptSequenceBtn" class="frequency-control-btn frequency-control-btn-primary">This works</button>
         </div>
 
         <p class="cartridge-line" id="cartridgeStatusText"></p>
-        <div class="cartridge-swap" id="cartridgeSwapBlock" hidden>
-          <p class="cartridge-swap-notice" id="cartridgeSwapNotice"></p>
-          <button type="button" id="cartridgeConfirmSwapBtn" class="frequency-control-btn">Cartridge swapped</button>
-        </div>
       </div>
 
     </section>
   </div>
-  <script src="script.js"></script>
+  <script src="script.js?v=3"></script>
 </body>
 </html>
